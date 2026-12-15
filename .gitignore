@@ -1,0 +1,14 @@
+# 613 MB weights: fetch from the course package, never commit
+openclip.npz
+# 24 MB raw source table, kept in the course package
+data.csv
+
+# generated at runtime
+cache/
+__pycache__/
+*.pyc
+
+# local outputs
+results/
+shots/
+.venv/

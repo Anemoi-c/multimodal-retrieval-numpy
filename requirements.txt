@@ -1,0 +1,9 @@
+# core encoder / check script (test.py) only needs these two
+numpy>=1.24
+Pillow>=10
+
+# web app + report figures (app.py, make_figures.py)
+fastapi
+uvicorn
+python-multipart
+matplotlib
