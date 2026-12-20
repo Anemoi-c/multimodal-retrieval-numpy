@@ -1,0 +1,10 @@
+# 权重太大，不放仓库（从课程学生包获取）
+openclip.npz
+# 课程给的原始数据表
+data.csv
+
+# 运行时生成的缓存和图片
+gallery_features.npz
+static/
+__pycache__/
+*.pyc

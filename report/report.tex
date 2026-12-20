@@ -1,0 +1,284 @@
+% !TeX program = xelatex
+% ============================================================
+%  深圳大学实验报告模板（SZU Experiment Report Template）
+% This template can be modified according to the specific requirements of your experiment or project.
+% Produced by: Chao Fan and Kewei Ou, AI School of SZU
+% ============================================================
+
+\documentclass[a4paper,12pt]{article}
+
+% ----------------------------
+% 中文与字体支持
+% ----------------------------
+\usepackage{fontspec}    % 字体支持
+\usepackage{xeCJK}       % 中文字体支持
+\setCJKmainfont{Noto Serif CJK SC} % 设置中文字体（Overleaf自带Noto字体）
+
+% ----------------------------
+% 页面设置与常用宏包
+% ----------------------------
+\usepackage{geometry}    % 页面边距控制
+\geometry{left=1in, right=1in, top=1in, bottom=1in}
+
+\usepackage{longtable}   % 支持长表格
+\usepackage{graphicx}    % 插入图片
+\usepackage{fancyhdr}    % 页眉页脚控制
+\usepackage{tikz}        % 绘制框线等图形
+\usetikzlibrary{calc}    % 坐标计算
+\usepackage{verbatim}    % 显示代码块
+\usepackage{float}       % 控制图片浮动位置（[H]参数）
+\usepackage{url}         % 仓库链接允许自动换行
+\usepackage{xcolor}       % 给代码上颜色
+\newcommand{\codered}[1]{\par\noindent\ttfamily\small\textcolor{red}{#1}}
+\newcommand{\codeblack}[1]{\par\noindent\ttfamily\small\textcolor{black}{#1}}
+
+% ----------------------------
+% 页眉页脚设置
+% ----------------------------
+% \pagestyle{fancy}
+\fancyhf{} % 清空默认页眉页脚
+% \fancyhead[L]{深圳大学实验报告} % 左侧页眉文字
+\fancyhead[C]{} % 中间空
+\fancyhead[R]{} % 右侧空
+
+% ============================================================
+%                      文档开始
+% ============================================================
+
+\begin{document}
+
+% ============================================================
+% 封面页
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 \ 验 \ 报 \ 告}}\\[1.5cm]
+    
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python程序设计}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+\underline{\makebox[8cm][c]{多模态图文检索}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+\underline{\makebox[8cm][c]{人工智能}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+\underline{\makebox[8cm][c]{樊超}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+\underline{\makebox[3cm][c]{陈钰淇}}
+\hspace{0.5cm}
+\textbf{学号}
+\underline{\makebox[3cm][c]{2025681053}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+\underline{\makebox[8cm][c]{2026.12.15-2026.12.17}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+\underline{\makebox[8cm][c]{2026.12.17}}}\\[1.5cm]
+
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+
+\newpage
+
+% ============================================================
+% 正文部分
+% ============================================================
+\section{Objectives}
+
+本次实验要做两件事：一是把学生版的 \texttt{image\_encoder.py}、\texttt{text\_encoder.py}、\texttt{clip.py} 里标记的 45 处空位填完，实现 OpenCLIP ViT-B/32 的图像编码、文本编码、余弦相似度和对比损失；二是用这三个文件做一个简单的图文检索网页，能输入文字找图片，也能上传图片找标题。
+
+具体要求：
+
+\begin{enumerate}
+  \item 只用 NumPy 和 Python 基础语法（数组的加减乘、切片、求和、循环），不装 PyTorch，不用 GPU；
+  \item 每个空位按注释里写的步骤来填，填完后 \texttt{python -B test.py --check} 要和老师的 FP32 参考结果一致，并通过十组人工核对用例；
+  \item 网页用 FastAPI 加 Uvicorn，页面用最基本的 HTML 表单，分数条形图用 Matplotlib 画。
+\end{enumerate}
+
+\section{Overview}
+
+整个过程分三步：
+
+\begin{enumerate}
+    \item[Spot 1]: 对着每个空位旁边的 Step 注释，把这一步的运算写出来。图像是 $[B,3,224,224]$，切成 49 个 patch 后变成 $[B,49,3072]$，过 12 层 Transformer 取第 0 个 token；文本是 $[B,77]$ 的 token，过 12 层带因果掩码的 Transformer，取第一个 EOT 位置；两边最后都是 512 维单位向量；
+    \item[Spot 2]: 每填完一组就运行 \texttt{python -B test.py --check}。脚本检查 token 是否相同、图像和文本向量是否和参考一致（容差 \texttt{rtol=5e-4, atol=5e-5}），然后跑 10 个检索用例（5 个文搜图、5 个图搜文）；
+    \item[Spot 3]: 写 \texttt{app.py}。先把十条记录的特征算出来存到 \texttt{gallery\_features.npz}，再用 FastAPI 提供页面：文字查询走 \texttt{/search}，图片上传走 \texttt{/search\_image}，用 \texttt{plt.bar} 画十条记录的分数并存成 \texttt{static/chart.png}。
+\end{enumerate}
+
+\section{Implementations}
+
+九个 TODO 组的填写内容见表~\ref{tab:todos}，原有的注释和已经给好的代码都没有改动。
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{45 处空位的填写内容}\label{tab:todos}
+\begin{tabular}{@{}p{1.3cm} p{4.6cm} c p{7.7cm}@{}}
+\hline
+练习 & 文件 / 方法 & 步数 & 写法 \\
+\hline
+TODO-01 & \texttt{ImageEncoder.patchify} & 3 & reshape 成 $[B,3,7,32,7,32]$，transpose 成 $[B,7,7,3,32,32]$，再 reshape 成 $[B,49,3072]$ \\
+TODO-02 & \texttt{MultiHeadAttention.split\_heads} & 2 & reshape 出 $H$ 和 64 两维，再 transpose 成 $[B,H,L,64]$ \\
+TODO-03 & \texttt{MultiHeadAttention.\_\_call\_\_} & 11 & 切片分出 Q、K、V，算分数，加掩码，减最大值、exp、归一化，乘 V，合并，乘输出权重 \\
+TODO-04 & \texttt{TransformerBlock.\_\_call\_\_} & 8 & 先 norm 再过注意力再加回 x，再 norm 再过 MLP 再加回 x \\
+TODO-05 & \texttt{ImageEncoder.embed} & 3 & patch 乘 \texttt{patch\_weight.T}，和 CLS 拼起来，加位置 \\
+TODO-06 & \texttt{ImageEncoder.\_\_call\_\_} & 7 & 循环 12 个 block，取 \texttt{x[:, 0]}，norm 后乘 \texttt{projection}，再除以长度 \\
+TODO-07 & \texttt{TextEncoder.\_\_call\_\_} & 4 & 循环 12 个 block（\texttt{causal=True}），用 for 循环找每行第一个 49407，取出来乘 \texttt{projection} \\
+TODO-08 & \texttt{CLIP.similarity} & 1 & \texttt{images @ transposed} \\
+TODO-09 & \texttt{CLIP.contrastive\_loss} & 6 & 乘 \texttt{scale} 得 logits，两个方向各算一遍，逐行累加 $\log(\sum e^{s}) - s_{ii}$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{图像编码器。}patchify 就是把 224 拆成 $7\times32$：用 reshape 把网格两维和像素两维分开，transpose 把两个 7 换到前面，最后拼回 49 个 3072 维的 patch。embed 里乘 \texttt{patch\_weight.T}（权重存的是 $[768,3072]$），用 \texttt{np.concatenate} 把 CLS 拼到最前面，位置直接相加（$[B,50,768]$ 和 $[50,768]$ 会自动对齐）。后面循环 12 个 block，取 \texttt{x[:, 0]} 这个 CLS，经过 \texttt{post\_norm} 和 \texttt{projection} 得到 512 维，再除以自己的长度做归一化。
+
+\paragraph{多头注意力。}代码 1 是 TODO-03 的写法。QKV 一次乘出来，在最后一维按宽度 \texttt{self.width} 切成三段，每段拆成 8 或 12 个头，$QK^T$ 除以 $\sqrt{64}$ 得到 $[B,H,L,L]$ 的分数。文本塔要加因果掩码，把每个位置后面的分数设成 $-10^9$，这样 softmax 之后这些位置就是 0。减每行最大值是为了防止 \texttt{exp} 溢出，再乘 V，把头拼回去，最后过输出投影。
+
+\begin{center}
+\small
+\begin{minipage}{0.93\linewidth}
+\codeblack{\# TODO-03\quad MultiHeadAttention.\_\_call\_\_}
+\codered{qkv = x @ self.qkv\_weight.T + self.qkv\_bias}
+\codered{q = qkv[:, :, :self.width]}
+\codered{k = qkv[:, :, self.width:2 * self.width]}
+\codered{v = qkv[:, :, 2 * self.width:]}
+\codeblack{q = self.split\_heads(q)}
+\codeblack{k = self.split\_heads(k)}
+\codeblack{v = self.split\_heads(v)}
+\codered{k = k.transpose(0, 1, 3, 2)}
+\codered{scores = q @ k / np.sqrt(self.head\_dim)}
+\codeblack{if causal:}
+\codeblack{\hspace*{2em}for query in range(x.shape[1]):}
+\codeblack{\hspace*{4em}scores[:, :, query, query + 1:] = -1e9}
+\codered{scores = scores - scores.max(axis=-1, keepdims=True)}
+\codered{scores = np.exp(scores)}
+\codered{scores = scores / scores.sum(axis=-1, keepdims=True)}
+\codered{out = scores @ v}
+\codered{out = out.transpose(0, 2, 1, 3)}
+\codered{out = out.reshape(out.shape[0], out.shape[1], self.width)}
+\codered{return out @ self.out\_weight.T + self.out\_bias}
+\end{minipage}
+
+\smallskip
+{\footnotesize 代码 1：多头注意力的实现（TODO-02 和 TODO-03，\textcolor{red}{红色}是自己补充的代码）}
+\end{center}
+
+\paragraph{文本编码器与损失。}文本这边和图像基本一样，只是每个 block 传 \texttt{causal=True}，池化不是取第 0 个而是取第一个 49407（EOT）。序列是左对齐的，EOT 后面都是补的 0，而且用户输入本身也可能含有 EOT 的编号，所以用 for 循环从前往后找第一个就停下，再把对应位置的特征取出来。对比损失在 TODO-09：两个方向（\texttt{logits} 和 \texttt{logits.T}）各做一遍，正确配对都在对角线上，第 $i$ 行的损失是 $\log(\sum_j e^{s_{ij}}) - s_{ii}$，用循环逐行累加，除以 10，两个方向再取平均。
+
+\paragraph{网页部分。}\texttt{app.py} 里只有四个路由。\texttt{/} 返回一个带两个表单的页面；\texttt{/search} 接收 \texttt{q}，编码后用 \texttt{similarity} 和 \texttt{rank} 取前三名，把图片、标题、说明和分数拼成 HTML 返回；\texttt{/search\_image} 把上传的文件存成 \texttt{static/upload.jpg}，再和十条文本特征比较；\texttt{/images/\{name\}} 返回演示图片。分数图由 \texttt{draw\_chart} 用 \texttt{plt.bar} 画十条记录的分数，最高分那根柱子设成红色，保存到 \texttt{static/chart.png}，页面里用 \texttt{<img>} 显示，地址后面加时间戳避免浏览器缓存。十条记录的特征第一次运行时算好存进 \texttt{gallery\_features.npz}，以后启动直接读。
+
+\section{Results}
+
+\texttt{python -B test.py --check} 第一次运行就通过了，十条记录的 token 完全一样，向量和参考的误差在容差内，10 个用例全部命中：
+
+\begin{center}
+\small
+\begin{minipage}{0.93\linewidth}
+\begin{verbatim}
+PASS: image/text embeddings agree with teacher FP32 reference
+PASS: symmetric CLIP loss = 1.2922595728106223e-05
+Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
+\end{verbatim}
+\end{minipage}
+\end{center}
+
+十条记录的相似度：对角线上（图片和自己的说明）平均 0.782，最小 0.743，最大 0.812；不在对角线上的平均 0.548，最大 0.679。每条记录和它自己的说明分数都是最高的，所以文搜图、图搜文各 10 个用例都是第一名命中。时间方面，在笔记本上（CPU）编码一张图约 2.1 秒，编码一句话约 1 秒，十张图一起算一次约 14 秒。
+
+网页的效果见图~\ref{fig:app}，查询 a panda 后，第一条是成都熊猫基地那张图片，分数 0.713；后面两条是湿地鸟群和老爷车，分数 0.552 和 0.542，和人工核对用例 T2I-01 的结果一样。图~\ref{fig:chart} 是这次查询保存下来的分数图，第 8 条最高。上传熊猫那张图做图搜文时，第一条返回的就是它自己的标题，分数 0.812。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.62\linewidth]{figs/app.png}
+    \caption{网页效果（输入 a panda 后的结果页面）}
+    \label{fig:app}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.76\linewidth]{figs/chart.png}
+    \caption{十条记录的相似度条形图，最高分（第 8 条，0.713）是红色}
+    \label{fig:chart}
+\end{figure}
+
+\section{Discussion}
+
+\textbf{关于结果。}基础写法得到的结果和老师的参考在 $5\times 10^{-4}$ 的误差内一致，说明 reshape、transpose 的轴顺序和权重要不要转置都没弄错。误差主要来自 float32 乘法的累加顺序和 GELU 里 \texttt{erf} 的计算。对比损失只有 $1.3\times 10^{-5}$，这是因为给的权重本身就在这十条记录上微调过，不能说明它在完整数据集上也有这个水平。
+
+\textbf{遇到的问题。}第一，注意力里 \texttt{qkv\_weight} 是 $[out,in]$ 形状，乘的时候要转置；但 \texttt{projection} 是 $[in,out]$，不能再转置。写反了形状照样对，只能靠参考结果检查出来。第二，文本塔没有 padding mask，靠因果掩码把 EOT 后面的 0 挡住；如果 \texttt{causal} 传错或漏掉掩码，EOT 就会被后面的补零影响。第三，一开始我用 \texttt{np.split} 和列表推导来写，结果是对的，但都是课上没讲过的写法，后来改成了切片和普通 for 循环，更好懂。第四，softmax 之前要先减最大值，不然 \texttt{exp} 会溢出。
+
+\textbf{不足与改进。}现在只用了十条演示记录，图库很小；记录多了可以把特征放成一个矩阵，分批算分数。另外每查一次都要重新编码查询文字，可以用字典把常查的词缓存起来。界面也只用了最基础的 HTML，只适合本地演示，以后可以再改进。
+
+\textbf{代码仓库。}完整代码、运行说明和报告插图放在 \url{https://github.com/Anemoi-c/multimodal-retrieval-numpy}。613 MB 的 \texttt{openclip.npz} 超过了 GitHub 单文件大小限制，没有上传，需要从课程发的学生包里把它放到项目目录下才能运行。
+
+\newpage
+
+% ============================================================
+% 批阅与成绩评定页
+% ============================================================
+
+% 绘制正文外框（包含批阅区域）
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[thick] 
+    ($(current page.north west)+(2cm,-3cm)$) 
+    rectangle 
+    ($(current page.south east)+(-2cm,3.5cm)$);
+\end{tikzpicture}
+
+\vspace{1cm}
+
+% 批阅区
+\noindent \textbf{指导教师批阅意见：}
+\vspace{6cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent \textbf{成绩评定：}
+\vspace{2cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent
+\hfill
+\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
+
+\hfill
+\textbf{年}\quad\quad
+\textbf{月}\quad\quad
+\textbf{日}\quad
+
+\vspace{1cm}
+
+% 备注部分
+\noindent \textbf{备注：}
+
+% 框外的注释
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    anchor=north west,
+    inner sep=0pt,
+    text width=\dimexpr\paperwidth-4cm\relax
+  ] at ($(current page.south west)+(2cm,3.1cm)$) {
+    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
+      \small
+      \noindent
+      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    \end{minipage}
+  };
+\end{tikzpicture}
+
+% ============================================================
+%                      文档结束
+% ============================================================
+
+\end{document}
